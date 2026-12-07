@@ -145,7 +145,9 @@ cp -r dsh-workbuddy ~/.dsh/profiles/<profile>/node_modules/dsh-workbuddy
 
 - 写 provider 会触发一次配置重载；如果那一刻把池子关掉，provider 里的 `baseURL` 就会指向一个没人监听的端口，真实会话会报 `Connection error`（只有面板的「测试」看不出问题，因为那条链路直连上游）。
 - 所以稳态下配置不变时**不会再写 provider**；即使真的重载，新实例也会在同一个端口复用已有监听。
-- 重启 DSH 后第一次加载可能出现一次配置重载，随后稳定。自检：`GET /workbuddy/state` 里 `pool.alive` 应为 `true`、`pool.url` 应等于 provider 的 `baseURL`。
+- 池子在 `settings` / `credentials` 服务就绪后才初始化（插件刚加载时它们还是 undefined，提前调用会静默失败），之后还有退避重试兜底。
+- **自检即修复**：每次 `GET /workbuddy/state`（面板打开或刷新）都会比对 `pool.url` 与 provider 的 `baseURL`，不一致就自动重挂一次；`POST /workbuddy/apply` 也能手动强制重挂。
+- 自检方式：`GET /workbuddy/state` 里 `pool.alive` 为 `true`、`pool.url` 等于 provider 的 `baseURL`；或直接请求 `http://127.0.0.1:18765/v2/health` 看账号数。
 
 ## 积分余额
 
